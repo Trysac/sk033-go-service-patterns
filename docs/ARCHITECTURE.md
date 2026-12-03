@@ -1,30 +1,19 @@
 # Architecture
 
-## Purpose
+## Overview
 
-`github.com/Trysac/sk033-go-service-patterns` is a small, dependency-free Go library: Review and write production Go services: context propagation, errgroup, graceful shutdown, slog, HTTP timeouts. Use when editing Go servers, workers or main.go wiring
+`goservicepatterns` is a deterministic static analyzer for Go service reliability and operational hygiene. It parses source files using the Go standard library (`go/token`, `go/parser`, `go/ast`) without executing user code, reading environment variables, or making network calls.
 
-## Shape
+## Components
 
-```text
-caller code --> package goservicepatterns (repository root)
-                    |
-                    +-- pure functions, no I/O, no global mutable state
-                    +-- internal/ (optional private helpers)
-```
+- `goservicepatterns.go`: Core library API (`CheckPath`, `CheckSource`, `Rules`, `FormatJSON`, `FormatMarkdown`, `RunCLI`) and AST rule visitors for `SK033-R01` through `SK033-R07`.
+- `cmd/go-service-patterns/main.go`: Thin CLI entrypoint delegating to `RunCLI`.
+- `skill/go-service-patterns/`: Self-contained Lite skill using POSIX `sh` and `awk` so agents can scan codebases without building the Go binary.
+- `pro/go-service-patterns/`: Extended Pro skill pack with detailed refactoring flows, before/after examples, templates, and test cases.
 
-- **Public API**: every exported identifier of the root package. Unexported identifiers and
-  `internal/` packages may change without a major version.
-- **Errors**: invalid input returns an error; exported sentinel errors (such as `ErrBlank`) let
-  callers branch with `errors.Is`. The library never panics on input, prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept an interface (`io.Reader` or a small
-  custom one) instead of opening resources, and record the choice in an ADR.
+## Determinism & Safety
 
-## Quality contract
-
-`scripts/check` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- Files are sorted lexicographically before analysis.
+- Findings are sorted by `(file, line, rule, message)`.
+- Map keys in JSON summaries are pre-populated and serialized deterministically.
+- Every scanned file is capped at `MaxFileSize` (2 MiB) and directory walks are capped at `MaxFiles` (10,000).

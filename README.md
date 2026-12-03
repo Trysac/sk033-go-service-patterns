@@ -1,55 +1,50 @@
 # go-service-patterns
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/Trysac/sk033-go-service-patterns.svg)](https://pkg.go.dev/github.com/Trysac/sk033-go-service-patterns)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/sk033-go-service-patterns/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/sk033-go-service-patterns/actions/workflows/ci.yml)
-
-Review and write production Go services: context propagation, errgroup, graceful shutdown, slog, HTTP timeouts. Use when editing Go servers, workers or main.go wiring
-
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+Deterministic static analyzer and agent skill for production Go services: HTTP server and client timeouts, goroutine ownership (`errgroup` / `sync.WaitGroup`), graceful shutdown (`signal.NotifyContext` + `Shutdown`), handler context propagation, and structured logging with `log/slog`.
 
 ## Install
 
-```sh
-go get github.com/Trysac/sk033-go-service-patterns
+```bash
+go install github.com/Trysac/sk033-go-service-patterns/cmd/go-service-patterns@latest
 ```
-
-Requires Go 1.23 or newer. No dependencies outside the standard library.
 
 ## Usage
 
-```go
-package main
+Scan a Go service directory or file in JSON or Markdown format:
 
-import (
-	"errors"
-	"fmt"
-
-	"github.com/Trysac/sk033-go-service-patterns"
-)
-
-func main() {
-	// Normalize trims surrounding whitespace and lower-cases the text.
-	out, _ := goservicepatterns.Normalize("  Hello World ")
-	fmt.Println(out) // -> "hello world"
-
-	// Blank input is rejected explicitly instead of returning an empty string.
-	if _, err := goservicepatterns.Normalize("   "); errors.Is(err, goservicepatterns.ErrBlank) {
-		fmt.Println("rejected:", err)
-	}
-}
+```bash
+go-service-patterns check ./cmd/api --format md --min-severity low
 ```
 
-## Documentation
+Example output:
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+```markdown
+# Go Service Patterns Report
 
-## License
+- Files scanned: 1
+- Total findings: 2 (high: 2, med: 0, low: 0)
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+| Rule | Severity | Location | Message | Fix |
+|---|---|---|---|---|
+| SK033-R01 | high | main.go:14 | http.Server missing ReadHeaderTimeout or IdleTimeout | Set ReadHeaderTimeout (e.g. 5*time.Second) and IdleTimeout (e.g. 60*time.Second) on &http.Server{}. |
+```
+
+Library usage:
+
+```go
+import "github.com/Trysac/sk033-go-service-patterns/pkg/goservicepatterns"
+
+src := []byte("package main\nimport \"net/http\"\nfunc main() { _ = &http.Server{Addr: \":8080\"} }\n")
+rep, err := goservicepatterns.CheckSource("main.go", src, goservicepatterns.Options{})
+if err != nil { panic(err) }
+```
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Scan completed with zero findings |
+| `1` | Scan completed and detected one or more findings |
+| `2` | Usage error, unreadable path, size limit exceeded, or Go syntax error |
+
+See [docs/SECURITY.md](docs/SECURITY.md) for threat model and limits.
