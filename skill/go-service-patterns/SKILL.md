@@ -1,6 +1,8 @@
 ---
 name: go-service-patterns
 description: "Review and write production Go services: context propagation, errgroup, graceful shutdown, slog, HTTP timeouts. Use when editing Go servers, workers or main.go wiring."
+metadata:
+  version: "1.0.0"
 ---
 
 # Go Service Patterns (Lite)
@@ -12,6 +14,14 @@ Activate this skill when:
 - Creating or editing `main.go` with `http.Server` or background workers.
 - Spotting `go func(`, `context.Background()`, or `log.Printf` inside HTTP handlers.
 - Propagating cancellation, deadlines, or HTTP client/server timeouts.
+
+## When NOT to use
+
+- Writing or fixing Go tests: use go-test-craft.
+- Go dependency risks in go.mod: use go-deps-review.
+- Deep concurrency bugs (leaks, races, deadlocks): use concurrency-review.
+- Error wrapping and errors.Is/As usage in detail: use error-handling-review.
+- Retries and circuit breakers on outbound calls: use resilience-review.
 
 ## Agent Workflow
 
